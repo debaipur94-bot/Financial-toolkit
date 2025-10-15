@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Global Financial Toolkit — EMI, Share %, MF, SIP</title>
+  <meta name="description" content="Global Financial Calculator: EMI, Share P&L, Mutual Fund returns and SIP planner with multi-country & multi-currency support." />
+  <style>
+    :root{--bg:#f7fafc;--card:#ffffff;--muted:#6b7280;--accent:#0ea5a4}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Arial,Helvetica,sans-serif;background:var(--bg);color:#111}
+    .app{max-width:980px;margin:20px auto;padding:16px}
+    header{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+    header h1{font-size:20px;margin:0}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .tab{background:var(--card);padding:8px 12px;border-radius:10px;cursor:pointer;border:1px solid #e6e9ee}
+    .tab.active{box-shadow:0 6px 18px rgba(0,0,0,0.06);border-color:rgba(14,165,164,0.12)}
+    .card{background:var(--card);padding:14px;border-radius:12px;margin-top:12px;box-shadow:0 4px 18px rgba(16,24,40,0.04)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .field{display:flex;flex-direction:column;margin-bottom:10px}
+    label{font-size:13px;color:var(--muted);margin-bottom:6px}
+    select,input[type=number],input[type=text]{padding:10px;border-radius:8px;border:1px solid #e6e9ee;font-size:15px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    button{padding:10px 12px;border-radius:8px;border:0;background:var(--accent);color:white;cursor:pointer}
+    button.secondary{background:#111827;color:white}
+    .result{padding:12px;border-radius:10px;background:#f3f4f6;margin-top:10px}
+    table{width:100%;border-collapse:collapse;margin-top:10px}
+    th,td{padding:8px;border-bottom:1px solid #eef2f7;text-align:right;font-size:13px}
+    th{text-align:left}
+    .small{font-size:13px;color:var(--muted)}
+    .hidden{display:none}
+    .top-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+    .country-select{min-width:220px}
+    footer{margin-top:18px}
+    @media (max-width:720px){.grid{grid-template-columns:1fr}.app{padding:10px}}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <div>
+        <h1>Global Financial Toolkit</h1>
+        <div class="small">EMI, Share P&L, Mutual Fund (Lumpsum & SIP) — choose any country & currency</div>
+      </div>
+    </header>
+
+    <div class="top-row card">
+      <div>
+        <label class="small">Country</label>
+        <select id="country" class="country-select" aria-label="Select country"></select>
+      </div>
+      <div>
+        <label class="small">Currency</label>
+        <select id="currency" aria-label="Select currency"></select>
+      </div>
+      <div style="margin-left:auto">
+        <label class="small">Locale Format</label>
+        <select id="locale" aria-label="Select number format">
+          <option value="">Auto (browser)</option>
+          <option value="en-US">en-US</option>
+          <option value="en-GB">en-GB</option>
+          <option value="en-IN">en-IN</option>
+          <option value="de-DE">de-DE</option>
+          <option value="fr-FR">fr-FR</option>
+          <option value="ja-JP">ja-JP</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Calculators">
+      <div class="tab active" data-tab="emi">EMI</div>
+      <div class="tab" data-tab="share">Share % / P&L</div>
+      <div class="tab" data-tab="mf">Mutual Fund</div>
+      <div class="tab" data-tab="sip">SIP Planner</div>
+    </div>
+
+    <!-- EMI -->
+    <div class="card" id="emi-panel">
+      <h3>EMI Calculator</h3>
+      <div class="grid">
+        <div>
+          <div class="field"><label>Loan Amount</label><input type="number" id="emi-principal" value="100000" min="0" /></div>
+          <div class="field"><label>Annual Interest Rate (%)</label><input type="number" id="emi-annual" value="8" step="0.01" min="0" /></div>
+          <div class="field"><label>Tenure (Years)</label><input type="number" id="emi-years" value="5" min="0" /></div>
+          <div class="actions"><button id="emi-calc">Calculate</button><button class="secondary" id="emi-export">Export CSV</button></div>
+        </div>
+        <div>
+          <div class="result" id="emi-result">
+            <div class="small">EMI</div>
+            <div style="font-size:20px;font-weight:600" id="emi-amount">—</div>
+            <div class="small" id="emi-summary">Total Payment — | Total Interest —</div>
+          </div>
+        </div>
+      </div>
+      <div id="emi-table-container" class="hidden">
+        <h4>Amortization Schedule</h4>
+        <div style="overflow:auto;max-height:300px">
+          <table id="emi-table"><thead><tr><th>Month</th><th>Payment</th><th>Interest</th><th>Principal</th><th>Outstanding</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Share -->
+    <div class="card hidden" id="share-panel">
+      <h3>Share % / Profit & Loss</h3>
+      <div class="grid">
+        <div>
+          <div class="field"><label>Buy Price</label><input type="number" id="share-buy" value="100" step="0.01" min="0"/></div>
+          <div class="field"><label>Sell Price</label><input type="number" id="share-sell" value="120" step="0.01" min="0"/></div>
+          <div class="field"><label>Quantity</label><input type="number" id="share-qty" value="10" min="0" step="1"/></div>
+          <div class="field"><label>Brokerage & Fees</label><input type="number" id="share-fees" value="0" step="0.01" min="0"/></div>
+          <div class="actions"><button id="share-calc">Calculate</button></div>
+        </div>
+        <div>
+          <div class="result"><div class="small">% Change</div><div style="font-size:20px;font-weight:600" id="share-percent">—</div><div class="small">Net P&L</div><div style="font-size:18px;font-weight:600" id="share-pl">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MF -->
+    <div class="card hidden" id="mf-panel">
+      <h3>Mutual Fund — Lumpsum</h3>
+      <div class="grid">
+        <div>
+          <div class="field"><label>Buy NAV</label><input type="number" id="mf-buy" value="100" step="0.0001" min="0"/></div>
+          <div class="field"><label>Current NAV</label><input type="number" id="mf-current" value="150" step="0.0001" min="0"/></div>
+          <div class="field"><label>Years Held</label><input type="number" id="mf-years" value="3" step="0.01" min="0"/></div>
+          <div class="actions"><button id="mf-calc">Calculate</button></div>
+        </div>
+        <div>
+          <div class="result"><div class="small">Absolute Return</div><div style="font-size:20px;font-weight:600" id="mf-abs">—</div><div class="small">CAGR</div><div style="font-size:18px;font-weight:600" id="mf-cagr">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIP -->
+    <div class="card hidden" id="sip-panel">
+      <h3>SIP Planner</h3>
+      <div class="grid">
+        <div>
+          <div class="field"><label>Monthly SIP</label><input type="number" id="sip-monthly" value="5000" min="0" step="1"/></div>
+          <div class="field"><label>Expected Annual Return (%)</label><input type="number" id="sip-annual" value="12" step="0.01" min="0"/></div>
+          <div class="field"><label>Tenure (Years)</label><input type="number" id="sip-years" value="10" min="0" step="0.5"/></div>
+          <div class="actions"><button id="sip-calc">Calculate</button></div>
+        </div>
+        <div>
+          <div class="result"><div class="small">Future Value</div><div style="font-size:20px;font-weight:600" id="sip-fv">—</div><div class="small">Total Invested</div><div style="font-size:18px;font-weight:600" id="sip-invested">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="small">This tool is for educational purposes only. Currency formatting uses the chosen currency and locale. For live market data or tax-specific rules integrate appropriate APIs. | Want AdMob support for mobile apps? Ask me to add placeholders for Cordova/Capacitor.</footer>
+  </div>
+
+  <script>
+    // Country -> default currency mapping (common & many countries included).
+    // Not exhaustive for every micro-territory but covers the world's widely used country/currency pairs.
+    const COUNTRIES = [
+      {"name":"United States","code":"US","currency":"USD"},
+      {"name":"India","code":"IN","currency":"INR"},
+      {"name":"United Kingdom","code":"GB","currency":"GBP"},
+      {"name":"Canada","code":"CA","currency":"CAD"},
+      {"name":"Australia","code":"AU","currency":"AUD"},
+      {"name":"Japan","code":"JP","currency":"JPY"},
+      {"name":"China","code":"CN","currency":"CNY"},
+      {"name":"Germany","code":"DE","currency":"EUR"},
+      {"name":"France","code":"FR","currency":"EUR"},
+      {"name":"Italy","code":"IT","currency":"EUR"},
+      {"name":"Spain","code":"ES","currency":"EUR"},
+      {"name":"Netherlands","code":"NL","currency":"EUR"},
+      {"name":"Sweden","code":"SE","currency":"SEK"},
+      {"name":"Norway","code":"NO","currency":"NOK"},
+      {"name":"Denmark","code":"DK","currency":"DKK"},
+      {"name":"Finland","code":"FI","currency":"EUR"},
+      {"name":"Brazil","code":"BR","currency":"BRL"},
+      {"name":"Russia","code":"RU","currency":"RUB"},
+      {"name":"South Africa","code":"ZA","currency":"ZAR"},
+      {"name":"Nigeria","code":"NG","currency":"NGN"},
+      {"name":"Kenya","code":"KE","currency":"KES"},
+      {"name":"Mexico","code":"MX","currency":"MXN"},
+      {"name":"Argentina","code":"AR","currency":"ARS"},
+      {"name":"Chile","code":"CL","currency":"CLP"},
+      {"name":"Colombia","code":"CO","currency":"COP"},
+      {"name":"Peru","code":"PE","currency":"PEN"},
+      {"name":"New Zealand","code":"NZ","currency":"NZD"},
+      {"name":"Singapore","code":"SG","currency":"SGD"},
+      {"name":"Hong Kong","code":"HK","currency":"HKD"},
+      {"name":"South Korea","code":"KR","currency":"KRW"},
+      {"name":"Taiwan","code":"TW","currency":"TWD"},
+      {"name":"Thailand","code":"TH","currency":"THB"},
+      {"name":"Vietnam","code":"VN","currency":"VND"},
+      {"name":"Malaysia","code":"MY","currency":"MYR"},
+      {"name":"Indonesia","code":"ID","currency":"IDR"},
+      {"name":"Philippines","code":"PH","currency":"PHP"},
+      {"name":"Pakistan","code":"PK","currency":"PKR"},
+      {"name":"Bangladesh","code":"BD","currency":"BDT"},
+      {"name":"Sri Lanka","code":"LK","currency":"LKR"},
+      {"name":"United Arab Emirates","code":"AE","currency":"AED"},
+      {"name":"Saudi Arabia","code":"SA","currency":"SAR"},
+      {"name":"Israel","code":"IL","currency":"ILS"},
+      {"name":"Turkey","code":"TR","currency":"TRY"},
+      {"name":"Poland","code":"PL","currency":"PLN"},
+      {"name":"Czech Republic","code":"CZ","currency":"CZK"},
+      {"name":"Hungary","code":"HU","currency":"HUF"},
+      {"name":"Romania","code":"RO","currency":"RON"},
+      {"name":"Greece","code":"GR","currency":"EUR"},
+      {"name":"Portugal","code":"PT","currency":"EUR"},
+      {"name":"Belgium","code":"BE","currency":"EUR"},
+      {"name":"Switzerland","code":"CH","currency":"CHF"},
+      {"name":"Austria","code":"AT","currency":"EUR"},
+      {"name":"Ireland","code":"IE","currency":"EUR"},
+      {"name":"Iceland","code":"IS","currency":"ISK"},
+      {"name":"Israel","code":"IL","currency":"ILS"},
+      {"name":"Serbia","code":"RS","currency":"RSD"},
+      {"name":"Croatia","code":"HR","currency":"HRK"},
+      {"name":"Slovenia","code":"SI","currency":"EUR"},
+      {"name":"Bulgaria","code":"BG","currency":"BGN"},
+      {"name":"Ukraine","code":"UA","currency":"UAH"},
+      {"name":"Belarus","code":"BY","currency":"BYN"},
+      {"name":"Kazakhstan","code":"KZ","currency":"KZT"},
+      {"name":"Uzbekistan","code":"UZ","currency":"UZS"},
+      {"name":"Georgia","code":"GE","currency":"GEL"},
+      {"name":"Azerbaijan","code":"AZ","currency":"AZN"},
+      {"name":"Armenia","code":"AM","currency":"AMD"},
+      {"name":"Egypt","code":"EG","currency":"EGP"},
+      {"name":"Morocco","code":"MA","currency":"MAD"},
+      {"name":"Tunisia","code":"TN","currency":"TND"},
+      {"name":"Ethiopia","code":"ET","currency":"ETB"},
+      {"name":"Ghana","code":"GH","currency":"GHS"},
+      {"name":"Uganda","code":"UG","currency":"UGX"},
+      {"name":"Tanzania","code":"TZ","currency":"TZS"},
+      {"name":"Angola","code":"AO","currency":"AOA"},
+      {"name":"Venezuela","code":"VE","currency":"VES"},
+      {"name":"Saudi Arabia","code":"SA","currency":"SAR"},
+      {"name":"United Arab Emirates","code":"AE","currency":"AED"},
+      {"name":"Qatar","code":"QA","currency":"QAR"},
+      {"name":"Kuwait","code":"KW","currency":"KWD"},
+      {"name":"Bahrain","code":"BH","currency":"BHD"},
+      {"name":"Oman","code":"OM","currency":"OMR"},
+      {"name":"Uzbekistan","code":"UZ","currency":"UZS"},
+      {"name":"Nepal","code":"NP","currency":"NPR"},
+      {"name":"Bhutan","code":"BT","currency":"BTN"},
+      {"name":"Maldives","code":"MV","currency":"MVR"},
+      {"name":"Myanmar","code":"MM","currency":"MMK"}
+    ];
+
+    // utility to build unique currency list from COUNTRIES
+    function buildCurrencyOptions(){
+      const map = {};
+      COUNTRIES.forEach(c=> map[c.currency]=true);
+      const codes = Object.keys(map).sort();
+      return codes;
+    }
+
+    // populate country and currency selects
+    const countrySel = document.getElementById('country');
+    const currencySel = document.getElementById('currency');
+    COUNTRIES.forEach(c=>{
+      const opt = document.createElement('option');
+      opt.value = c.code + '|' + c.currency;
+      opt.textContent = c.name + ' (' + c.currency + ')';
+      countrySel.appendChild(opt);
+    });
+    buildCurrencyOptions().forEach(code=>{
+      const o = document.createElement('option');
+      o.value = code; o.textContent = code;
+      currencySel.appendChild(o);
+    });
+
+    // Attempt to set default based on browser locale
+    function detectDefault(){
+      try{
+        const locale = navigator.language || navigator.userLanguage || 'en-US';
+        const region = locale.split('-')[1] || locale.split('-')[0];
+        // find matching country by code
+        const found = COUNTRIES.find(c=> c.code.toUpperCase() === (region||'').toUpperCase());
+        if(found){
+          countrySel.value = found.code + '|' + found.currency;
+          currencySel.value = found.currency;
+          document.getElementById('locale').value = locale;
+        } else {
+          // fallback: choose US
+          countrySel.value = 'US|USD'; currencySel.value = 'USD';
+        }
+      }catch(e){ countrySel.value = 'US|USD'; currencySel.value='USD'; }
+    }
+    detectDefault();
+
+    // when country changes, update currency automatically
+    countrySel.addEventListener('change', ()=>{
+      const parts = countrySel.value.split('|');
+      if(parts.length>1) currencySel.value = parts[1];
+      refreshAllDisplays();
+    });
+    currencySel.addEventListener('change', refreshAllDisplays);
+    document.getElementById('locale').addEventListener('change', refreshAllDisplays);
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(t => {
+      t.addEventListener('click', ()=> {
+        document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+        t.classList.add('active');
+        const tab = t.dataset.tab;
+        ['emi','share','mf','sip'].forEach(id=>{
+          const panel = document.getElementById(id+'-panel');
+          if(panel) panel.classList.toggle('hidden', id !== tab);
+        });
+      });
+    });
+
+    // Formatting helper
+    function currencyFormatter(code){
+      const locale = document.getElementById('locale').value || (navigator.language || 'en-US');
+      return new Intl.NumberFormat(locale, {style:'currency', currency: code, maximumFractionDigits:2});
+    }
+    function fmtNumber(x){ return new Intl.NumberFormat(document.getElementById('locale').value || (navigator.language||'en-US'), {maximumFractionDigits:2}).format(x); }
+
+    // EMI calculation
+    function calculateEMI(P, annualRatePct, years){
+      const n = Math.round(years*12);
+      if(n===0) return {emi:0,totalPay:0,totalInterest:0,schedule:[]};
+      const r = (annualRatePct/100)/12;
+      let emi;
+      if(r === 0) emi = P / n;
+      else emi = P * r * Math.pow(1+r,n) / (Math.pow(1+r,n) - 1);
+      let outstanding = P;
+      const schedule = [];
+      let totalInterest = 0;
+      for(let m=1;m<=n;m++){
+        const interest = outstanding * r;
+        const principal = Math.min(emi - interest, outstanding);
+        outstanding = Math.max(0, outstanding - principal);
+        totalInterest += interest;
+        schedule.push({month:m,payment:emi,interest,principal,outstanding});
+      }
+      return {emi,totalPay:emi*n,totalInterest,schedule};
+    }
+
+    document.getElementById('emi-calc').addEventListener('click', ()=>{
+      const currency = currencySel.value || 'USD';
+      const fmt = currencyFormatter(currency);
+      const P = parseFloat(document.getElementById('emi-principal').value)||0;
+      const a = parseFloat(document.getElementById('emi-annual').value)||0;
+      const y = parseFloat(document.getElementById('emi-years').value)||0;
+      const res = calculateEMI(P,a,y);
+      document.getElementById('emi-amount').textContent = fmt.format(res.emi);
+      document.getElementById('emi-summary').textContent = 'Total Payment: ' + fmt.format(res.totalPay) + ' | Total Interest: ' + fmt.format(res.totalInterest);
+      const tbody = document.querySelector('#emi-table tbody');
+      tbody.innerHTML = '';
+      res.schedule.forEach(r=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td style="text-align:left">#${r.month}</td><td>${fmt.format(r.payment)}</td><td>${fmt.format(r.interest)}</td><td>${fmt.format(r.principal)}</td><td>${fmt.format(r.outstanding)}</td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('emi-table-container').classList.remove('hidden');
+      window._lastEmiSchedule = res.schedule.map(s=>({month:s.month,payment:s.payment,interest:s.interest,principal:s.principal,outstanding:s.outstanding}));
+    });
+
+    // EMI export CSV
+    document.getElementById('emi-export').addEventListener('click', ()=>{
+      const data = window._lastEmiSchedule;
+      const currency = currencySel.value || 'USD';
+      if(!data || data.length===0){ alert('First calculate EMI to export schedule.'); return; }
+      let csv = 'Month,Payment,Interest,Principal,Outstanding\\n';
+      data.forEach(r=> csv += `${r.month},${r.payment.toFixed(2)},${r.interest.toFixed(2)},${r.principal.toFixed(2)},${r.outstanding.toFixed(2)}\\n`);
+      const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'emi_schedule.csv'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Share % calc
+    document.getElementById('share-calc').addEventListener('click', ()=>{
+      const currency = currencySel.value || 'USD';
+      const fmt = currencyFormatter(currency);
+      const buy = parseFloat(document.getElementById('share-buy').value)||0;
+      const sell = parseFloat(document.getElementById('share-sell').value)||0;
+      const qty = parseFloat(document.getElementById('share-qty').value)||0;
+      const fees = parseFloat(document.getElementById('share-fees').value)||0;
+      const changePct = buy===0 ? 0 : ((sell - buy)/buy)*100;
+      const gross = (sell - buy) * qty;
+      const net = gross - fees;
+      document.getElementById('share-percent').textContent = (changePct>=0?'+':'') + fmtNumber(changePct) + ' %';
+      document.getElementById('share-pl').textContent = fmt.format(net);
+    });
+
+    // MF Lumpsum calc
+    document.getElementById('mf-calc').addEventListener('click', ()=>{
+      const currency = currencySel.value || 'USD';
+      const fmt = currencyFormatter(currency);
+      const buy = parseFloat(document.getElementById('mf-buy').value)||0;
+      const cur = parseFloat(document.getElementById('mf-current').value)||0;
+      const yrs = parseFloat(document.getElementById('mf-years').value)||0;
+      const absPct = buy===0 ? 0 : ((cur - buy)/buy)*100;
+      let cagr = 0;
+      if(buy>0 && yrs>0) cagr = Math.pow(cur/buy, 1/yrs) - 1;
+      document.getElementById('mf-abs').textContent = (absPct>=0?'+':'') + fmtNumber(absPct) + ' %';
+      document.getElementById('mf-cagr').textContent = (cagr>=0?'+':'') + fmtNumber(cagr*100) + ' % p.a.';
+    });
+
+    // SIP calc
+    function sipFutureValue(P, annualPct, years){
+      const r = (annualPct/100)/12;
+      const n = Math.round(years*12);
+      if(n===0) return {fv:0,invested:0};
+      if(r===0) return {fv: P * n, invested: P*n};
+      const fv = P * ((Math.pow(1+r,n)-1)/r) * (1+r);
+      return {fv,invested:P*n};
+    }
+    document.getElementById('sip-calc').addEventListener('click', ()=>{
+      const currency = currencySel.value || 'USD';
+      const fmt = currencyFormatter(currency);
+      const P = parseFloat(document.getElementById('sip-monthly').value)||0;
+      const a = parseFloat(document.getElementById('sip-annual').value)||0;
+      const y = parseFloat(document.getElementById('sip-years').value)||0;
+      const res = sipFutureValue(P,a,y);
+      document.getElementById('sip-fv').textContent = fmt.format(res.fv);
+      document.getElementById('sip-invested').textContent = fmt.format(res.invested);
+    });
+
+    // Refresh displays when currency/locale changes to update formatting
+    function refreshAllDisplays(){
+      // re-run visible calc buttons to update formatting
+      const active = document.querySelector('.tab.active').dataset.tab;
+      if(active==='emi') document.getElementById('emi-calc').click();
+      if(active==='share') document.getElementById('share-calc').click();
+      if(active==='mf') document.getElementById('mf-calc').click();
+      if(active==='sip') document.getElementById('sip-calc').click();
+    }
+
+    // initial calculations
+    refreshAllDisplays();
+
+    // Accessibility: allow Enter key in inputs to trigger calculate on respective panel
+    document.querySelectorAll('#emi-panel input').forEach(inp=> inp.addEventListener('keydown', e=> { if(e.key==='Enter') document.getElementById('emi-calc').click(); }));
+    document.querySelectorAll('#share-panel input').forEach(inp=> inp.addEventListener('keydown', e=> { if(e.key==='Enter') document.getElementById('share-calc').click(); }));
+    document.querySelectorAll('#mf-panel input').forEach(inp=> inp.addEventListener('keydown', e=> { if(e.key==='Enter') document.getElementById('mf-calc').click(); }));
+    document.querySelectorAll('#sip-panel input').forEach(inp=> inp.addEventListener('keydown', e=> { if(e.key==='Enter') document.getElementById('sip-calc').click(); }));
+
+  </script>
+</body>
+</html>
